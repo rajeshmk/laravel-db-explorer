@@ -1,6 +1,6 @@
 <template>
     <div class="dbx-json-node leading-5">
-        <div v-if="isExpandable" class="flex items-start gap-1">
+        <div v-if="isExpandable && entries.length > 0" class="flex items-start gap-1">
             <button
                 type="button"
                 @click="isOpen = !isOpen"
@@ -51,6 +51,12 @@
                     {{ isArray ? ']' : '}' }}{{ trailingComma }}
                 </div>
             </div>
+        </div>
+
+        <div v-else-if="isExpandable" class="flex items-start gap-1 pl-5">
+            <span v-if="nodeKey !== null" class="shrink-0 text-indigo-700 font-medium">"{{ nodeKey }}"</span>
+            <span v-if="nodeKey !== null" class="shrink-0 text-slate-500 mr-1">:</span>
+            <span class="text-slate-500">{{ isArray ? '[]' : '{}' }}{{ trailingComma }}</span>
         </div>
 
         <div v-else class="flex items-start gap-1 pl-5">

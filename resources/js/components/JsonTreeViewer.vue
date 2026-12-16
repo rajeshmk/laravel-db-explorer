@@ -1,5 +1,9 @@
 <template>
-    <div class="rounded-lg border border-slate-200 bg-slate-50/70 overflow-hidden">
+    <div v-if="isEmpty" class="inline-flex items-center rounded-md border border-slate-200 bg-slate-50 px-2.5 py-1 font-mono text-xs text-slate-500">
+        {{ Array.isArray(parsed) ? '[]' : '{}' }}
+    </div>
+
+    <div v-else class="rounded-lg border border-slate-200 bg-slate-50/70 overflow-hidden">
         <!-- Toolbar -->
         <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 bg-white/80 px-3 py-1.5">
             <div class="inline-flex items-center gap-1 rounded border border-slate-200 bg-slate-50 p-0.5">
@@ -90,6 +94,16 @@ const parsed = computed(() => {
         }
     }
     return null;
+});
+
+const isEmpty = computed(() => {
+    if (parsed.value === null) {
+        return false;
+    }
+    if (Array.isArray(parsed.value)) {
+        return parsed.value.length === 0;
+    }
+    return Object.keys(parsed.value).length === 0;
 });
 
 const prettyRaw = computed(() => {
