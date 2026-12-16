@@ -168,7 +168,7 @@ final class ExplorerController extends Controller
             'tableType' => $tableType,
             'primaryKeyColumn' => $primaryKeyColumn,
             'presentationTypes' => $presentationTypes,
-        ] = $this->buildTableContext($table, $request);
+        ] = $this->buildTableContext($table, $request, includeRows: false, includeFieldOptions: false);
 
         if ($tableType === 'VIEW') {
             abort(422, 'Cannot create records in a view');
@@ -178,7 +178,13 @@ final class ExplorerController extends Controller
 
         $payload = $this->prepareRecordPayload($columns, $recordData, $presentationTypes, true, $primaryKeyColumn);
 
-        $insertedId = DB::table($table)->insertGetId($payload);
+        $autoIncrementColumn = $this->findAutoIncrementColumn($columns);
+        if ($autoIncrementColumn !== null) {
+            $insertedId = DB::table($table)->insertGetId($payload, $autoIncrementColumn);
+        } else {
+            DB::table($table)->insert($payload);
+            $insertedId = $primaryKeyColumn ? ($payload[$primaryKeyColumn] ?? null) : null;
+        }
 
         return response()->json([
             'ok' => true,
@@ -197,7 +203,7 @@ final class ExplorerController extends Controller
             'tableType' => $tableType,
             'primaryKeyColumn' => $primaryKeyColumn,
             'presentationTypes' => $presentationTypes,
-        ] = $this->buildTableContext($table, $request);
+        ] = $this->buildTableContext($table, $request, includeRows: false, includeFieldOptions: false);
 
         if ($tableType === 'VIEW') {
             abort(422, 'Cannot update records in a view');
@@ -240,7 +246,7 @@ final class ExplorerController extends Controller
         [
             'tableType' => $tableType,
             'primaryKeyColumn' => $primaryKeyColumn,
-        ] = $this->buildTableContext($table, $request);
+        ] = $this->buildTableContext($table, $request, includeRows: false, includeFieldOptions: false);
 
         if ($tableType === 'VIEW') {
             abort(422, 'Cannot delete records from a view');
@@ -271,7 +277,7 @@ final class ExplorerController extends Controller
         [
             'columns' => $columns,
             'foreignKeys' => $foreignKeys,
-        ] = $this->buildTableContext($table, $request);
+        ] = $this->buildTableContext($table, $request, includeRows: false, includeFieldOptions: false);
 
         $columnNames = collect($columns)->pluck('column_name')->all();
         if (! in_array($column, $columnNames, true)) {
@@ -421,8 +427,12 @@ final class ExplorerController extends Controller
         ]);
     }
 
-    private function buildTableContext(string $table, Request $request): array
-    {
+    private function buildTableContext(
+        string $table,
+        Request $request,
+        bool $includeRows = true,
+        bool $includeFieldOptions = true,
+    ): array {
         $inspector = new MySqlInspector();
 
         // Validate table exists in the accessible tables list
@@ -446,21 +456,23 @@ final class ExplorerController extends Controller
         $physicalTable = ($prefix ?? '') . $table;
         $tableType = $tableMeta?->table_type ?? 'BASE TABLE';
 
-        $perPage = $this->resolvePerPage();
-        $query = DB::table($table);
-
-        $columnNames = array_map(fn ($col) => $col->column_name, $columns);
         $autoIncrementColumn = $this->findAutoIncrementColumn($columns);
         $primaryKeyColumn = $this->findPrimaryKeyColumn($columns);
         $allowedPresentationTypesByColumn = $this->allowedPresentationTypesByColumn($columns, $foreignKeys);
         $presentationTypes = $this->resolvePresentationTypes($table, $columns, $foreignKeys, $allowedPresentationTypesByColumn);
         $presentationTypeOptions = $this->presentationTypeOptions();
         $presentationTypeOptionsByColumn = $this->buildPresentationTypeOptionsByColumn($allowedPresentationTypesByColumn);
-        $fieldOptions = $this->buildFieldOptions($columns, $foreignKeys);
-        $this->applySorting($query, $columnNames, $request, $autoIncrementColumn, $primaryKeyColumn);
-        $this->applySearch($query, $columns, $request);
+        $fieldOptions = $includeFieldOptions ? $this->buildFieldOptions($columns, $foreignKeys) : [];
 
-        $data = $query->paginate($perPage);
+        $data = null;
+        if ($includeRows) {
+            $perPage = $this->resolvePerPage();
+            $query = DB::table($table);
+            $columnNames = array_map(fn ($col) => $col->column_name, $columns);
+            $this->applySorting($query, $columnNames, $request, $autoIncrementColumn, $primaryKeyColumn);
+            $this->applySearch($query, $columns, $request);
+            $data = $query->paginate($perPage);
+        }
 
         return compact(
             'inspector',

@@ -75,6 +75,7 @@ final class InstallCommand extends Command
         $envPath = base_path('.env');
         if (! is_file($envPath)) {
             $this->warn('No .env file found; skipping DB_EXPLORER_ENABLED insertion.');
+
             return;
         }
 

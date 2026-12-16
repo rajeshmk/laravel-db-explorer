@@ -15,7 +15,7 @@ class MySqlInspector
         $prefix = $this->getPrefix();
 
         $tables = DB::select('
-            SELECT table_name, table_type
+            SELECT table_name AS table_name, table_type AS table_type
             FROM information_schema.tables
             WHERE table_schema = ?
             ORDER BY table_name ASC
@@ -46,7 +46,7 @@ class MySqlInspector
         $physicalTable = $this->getPrefix() . $table;
 
         $results = DB::select('
-            SELECT table_name, table_type
+            SELECT table_name AS table_name, table_type AS table_type
             FROM information_schema.tables
             WHERE table_schema = ? AND table_name = ?
             LIMIT 1
@@ -62,16 +62,16 @@ class MySqlInspector
 
         $columns = DB::select('
             SELECT
-                column_name,
-                data_type,
-                column_type,
-                is_nullable,
-                column_key,
-                extra,
-                column_default,
-                character_maximum_length,
-                numeric_precision,
-                numeric_scale
+                column_name AS column_name,
+                data_type AS data_type,
+                column_type AS column_type,
+                is_nullable AS is_nullable,
+                column_key AS column_key,
+                extra AS extra,
+                column_default AS column_default,
+                character_maximum_length AS character_maximum_length,
+                numeric_precision AS numeric_precision,
+                numeric_scale AS numeric_scale
             FROM information_schema.columns
             WHERE table_schema = ? AND table_name = ?
         ', [$db, $physicalTable]);
@@ -94,9 +94,9 @@ class MySqlInspector
 
         $keys = DB::select('
             SELECT
-                column_name,
-                referenced_table_name,
-                referenced_column_name
+                column_name AS column_name,
+                referenced_table_name AS referenced_table_name,
+                referenced_column_name AS referenced_column_name
             FROM information_schema.key_column_usage
             WHERE table_schema = ?
               AND table_name = ?
@@ -128,7 +128,12 @@ class MySqlInspector
         $physicalTable = $this->getPrefix() . $table;
 
         return DB::select('
-            SELECT index_name, column_name, non_unique, seq_in_index, index_type
+            SELECT
+                index_name AS index_name,
+                column_name AS column_name,
+                non_unique AS non_unique,
+                seq_in_index AS seq_in_index,
+                index_type AS index_type
             FROM information_schema.statistics
             WHERE table_schema = ? AND table_name = ?
             ORDER BY index_name, seq_in_index
