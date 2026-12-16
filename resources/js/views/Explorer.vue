@@ -1,5 +1,6 @@
 <script setup>
 import { inject, ref, computed, watch, onMounted, onBeforeUnmount, nextTick } from 'vue';
+import JsonTreeViewer from '../components/JsonTreeViewer.vue';
 
 const state = inject('state');
 const showDetail = ref(false);
@@ -1210,6 +1211,28 @@ watch(isWritable, (canWrite) => {
     }
 }, { immediate: true });
 
+const isJsonValue = (value) => {
+    if (value === null || value === undefined) {
+        return false;
+    }
+    if (typeof value === 'object') {
+        return true;
+    }
+    if (typeof value !== 'string') {
+        return false;
+    }
+    const trimmed = value.trim();
+    if (!((trimmed.startsWith('{') && trimmed.endsWith('}')) || (trimmed.startsWith('[') && trimmed.endsWith(']')))) {
+        return false;
+    }
+    try {
+        const parsed = JSON.parse(trimmed);
+        return parsed !== null && typeof parsed === 'object';
+    } catch {
+        return false;
+    }
+};
+
 const formatValue = (key, value, type, column, compact = false) => {
     if (value === null) return '<span class="dbx-null">NULL</span>';
     const truncateText = (input, limit = 50) => {
@@ -1889,6 +1912,9 @@ const formatValue = (key, value, type, column, compact = false) => {
                                                     <span>View Record in {{ getForeignKey(column.column_name).referenced_table_name }}</span>
                                                 </button>
                                             </div>
+                                        </template>
+                                        <template v-else-if="isJsonValue(selectedRow[column.column_name])">
+                                            <JsonTreeViewer :value="selectedRow[column.column_name]" />
                                         </template>
                                         <template v-else>
                                             <div v-html="formatValue(column.column_name, selectedRow[column.column_name], column.data_type, column)"></div>
